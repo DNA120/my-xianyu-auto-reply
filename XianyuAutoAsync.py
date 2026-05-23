@@ -3513,19 +3513,25 @@ class XianyuLive:
             item_info_raw = db_manager.get_item_info(self.cookie_id, item_id)
 
             if not item_info_raw:
-                logger.warning(f"数据库中无商品信息: {item_id}")
-                # 使用默认商品信息
-                item_info = {
-                    'title': '商品信息获取失败',
-                    'price': 0,
-                    'desc': '暂无商品描述'
-                }
-            else:
-                # 解析数据库中的商品信息
+                logger.warning(f"数据库中无商品信息: {item_id}，尝试获取账号最新商品作为默认")
+                latest_item = db_manager.get_latest_item(self.cookie_id)
+                if latest_item:
+                    item_info_raw = latest_item
+                    logger.info(f"使用账号最新商品作为默认: {latest_item.get('item_title', '未知')}")
+                else:
+                    logger.warning(f"账号下没有任何商品信息，使用空默认信息")
+
+            if item_info_raw:
                 item_info = {
                     'title': item_info_raw.get('item_title', '未知商品'),
                     'price': self._parse_price(item_info_raw.get('item_price', '0')),
                     'desc': item_info_raw.get('item_detail', '暂无商品描述')
+                }
+            else:
+                item_info = {
+                    'title': '商品信息获取失败',
+                    'price': 0,
+                    'desc': '暂无商品描述'
                 }
 
             # 生成AI回复
@@ -3644,30 +3650,29 @@ class XianyuLive:
                     config_data = self._parse_notification_config(channel_config)
                     logger.info(f"📱 解析后的配置数据: {config_data}")
 
-                    match channel_type:
-                        case 'ding_talk' | 'dingtalk':
-                            logger.info(f"📱 开始发送钉钉通知...")
-                            await self._send_dingtalk_notification(config_data, notification_msg)
-                        case 'feishu' | 'lark':
-                            logger.info(f"📱 开始发送飞书通知...")
-                            await self._send_feishu_notification(config_data, notification_msg)
-                        case 'bark':
-                            logger.info(f"📱 开始发送Bark通知...")
-                            await self._send_bark_notification(config_data, notification_msg)
-                        case 'email':
-                            logger.info(f"📱 开始发送邮件通知...")
-                            await self._send_email_notification(config_data, notification_msg)
-                        case 'webhook':
-                            logger.info(f"📱 开始发送Webhook通知...")
-                            await self._send_webhook_notification(config_data, notification_msg)
-                        case 'wechat':
-                            logger.info(f"📱 开始发送微信通知...")
-                            await self._send_wechat_notification(config_data, notification_msg)
-                        case 'telegram':
-                            logger.info(f"📱 开始发送Telegram通知...")
-                            await self._send_telegram_notification(config_data, notification_msg)
-                        case _:
-                            logger.warning(f"📱 不支持的通知渠道类型: {channel_type}")
+                    if channel_type in ('ding_talk', 'dingtalk'):
+                        logger.info(f"📱 开始发送钉钉通知...")
+                        await self._send_dingtalk_notification(config_data, notification_msg)
+                    elif channel_type in ('feishu', 'lark'):
+                        logger.info(f"📱 开始发送飞书通知...")
+                        await self._send_feishu_notification(config_data, notification_msg)
+                    elif channel_type == 'bark':
+                        logger.info(f"📱 开始发送Bark通知...")
+                        await self._send_bark_notification(config_data, notification_msg)
+                    elif channel_type == 'email':
+                        logger.info(f"📱 开始发送邮件通知...")
+                        await self._send_email_notification(config_data, notification_msg)
+                    elif channel_type == 'webhook':
+                        logger.info(f"📱 开始发送Webhook通知...")
+                        await self._send_webhook_notification(config_data, notification_msg)
+                    elif channel_type == 'wechat':
+                        logger.info(f"📱 开始发送微信通知...")
+                        await self._send_wechat_notification(config_data, notification_msg)
+                    elif channel_type == 'telegram':
+                        logger.info(f"📱 开始发送Telegram通知...")
+                        await self._send_telegram_notification(config_data, notification_msg)
+                    else:
+                        logger.warning(f"📱 不支持的通知渠道类型: {channel_type}")
 
                 except Exception as notify_error:
                     logger.error(f"📱 发送通知失败 ({notification.get('channel_name', 'Unknown')}): {self._safe_str(notify_error)}")
@@ -4222,31 +4227,29 @@ class XianyuLive:
                     # 解析配置数据
                     config_data = self._parse_notification_config(channel_config)
 
-                    match channel_type:
-                        case 'ding_talk' | 'dingtalk':
-                            await self._send_dingtalk_notification(config_data, notification_msg)
-                            notification_sent = True
-                        case 'feishu' | 'lark':
-                            await self._send_feishu_notification(config_data, notification_msg)
-                            notification_sent = True
-                        case 'bark':
-                            await self._send_bark_notification(config_data, notification_msg)
-                            notification_sent = True
-                        case 'email':
-                            # 邮件支持附件
-                            await self._send_email_notification(config_data, notification_msg, attachment_path)
-                            notification_sent = True
-                        case 'webhook':
-                            await self._send_webhook_notification(config_data, notification_msg)
-                            notification_sent = True
-                        case 'wechat':
-                            await self._send_wechat_notification(config_data, notification_msg)
-                            notification_sent = True
-                        case 'telegram':
-                            await self._send_telegram_notification(config_data, notification_msg)
-                            notification_sent = True
-                        case _:
-                            logger.warning(f"不支持的通知渠道类型: {channel_type}")
+                    if channel_type in ('ding_talk', 'dingtalk'):
+                        await self._send_dingtalk_notification(config_data, notification_msg)
+                        notification_sent = True
+                    elif channel_type in ('feishu', 'lark'):
+                        await self._send_feishu_notification(config_data, notification_msg)
+                        notification_sent = True
+                    elif channel_type == 'bark':
+                        await self._send_bark_notification(config_data, notification_msg)
+                        notification_sent = True
+                    elif channel_type == 'email':
+                        await self._send_email_notification(config_data, notification_msg, attachment_path)
+                        notification_sent = True
+                    elif channel_type == 'webhook':
+                        await self._send_webhook_notification(config_data, notification_msg)
+                        notification_sent = True
+                    elif channel_type == 'wechat':
+                        await self._send_wechat_notification(config_data, notification_msg)
+                        notification_sent = True
+                    elif channel_type == 'telegram':
+                        await self._send_telegram_notification(config_data, notification_msg)
+                        notification_sent = True
+                    else:
+                        logger.warning(f"不支持的通知渠道类型: {channel_type}")
 
                 except Exception as notify_error:
                     logger.error(f"发送Token刷新通知失败 ({notification.get('channel_name', 'Unknown')}): {self._safe_str(notify_error)}")
@@ -4373,30 +4376,29 @@ class XianyuLive:
                         # 解析配置数据
                         config_data = self._parse_notification_config(channel_config)
 
-                        match channel_type:
-                            case 'ding_talk' | 'dingtalk':
-                                await self._send_dingtalk_notification(config_data, notification_message)
-                                logger.info(f"已发送自动发货通知到钉钉")
-                            case 'email':
-                                await self._send_email_notification(config_data, notification_message)
-                                logger.info(f"已发送自动发货通知到邮箱")
-                            case 'webhook':
-                                await self._send_webhook_notification(config_data, notification_message)
-                                logger.info(f"已发送自动发货通知到Webhook")
-                            case 'wechat':
-                                await self._send_wechat_notification(config_data, notification_message)
-                                logger.info(f"已发送自动发货通知到微信")
-                            case 'telegram':
-                                await self._send_telegram_notification(config_data, notification_message)
-                                logger.info(f"已发送自动发货通知到Telegram")
-                            case 'bark':
-                                await self._send_bark_notification(config_data, notification_message)
-                                logger.info(f"已发送自动发货通知到Bark")
-                            case 'feishu' | 'lark':
-                                await self._send_feishu_notification(config_data, notification_message)
-                                logger.info(f"已发送自动发货通知到飞书")
-                            case _:
-                                logger.warning(f"不支持的通知渠道类型: {channel_type}")
+                        if channel_type in ('ding_talk', 'dingtalk'):
+                            await self._send_dingtalk_notification(config_data, notification_message)
+                            logger.info(f"已发送自动发货通知到钉钉")
+                        elif channel_type == 'email':
+                            await self._send_email_notification(config_data, notification_message)
+                            logger.info(f"已发送自动发货通知到邮箱")
+                        elif channel_type == 'webhook':
+                            await self._send_webhook_notification(config_data, notification_message)
+                            logger.info(f"已发送自动发货通知到Webhook")
+                        elif channel_type == 'wechat':
+                            await self._send_wechat_notification(config_data, notification_message)
+                            logger.info(f"已发送自动发货通知到微信")
+                        elif channel_type == 'telegram':
+                            await self._send_telegram_notification(config_data, notification_message)
+                            logger.info(f"已发送自动发货通知到Telegram")
+                        elif channel_type == 'bark':
+                            await self._send_bark_notification(config_data, notification_message)
+                            logger.info(f"已发送自动发货通知到Bark")
+                        elif channel_type in ('feishu', 'lark'):
+                            await self._send_feishu_notification(config_data, notification_message)
+                            logger.info(f"已发送自动发货通知到飞书")
+                        else:
+                            logger.warning(f"不支持的通知渠道类型: {channel_type}")
 
                     except Exception as notify_error:
                         logger.error(f"发送自动发货通知失败: {self._safe_str(notify_error)}")

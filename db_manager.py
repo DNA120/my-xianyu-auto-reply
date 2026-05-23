@@ -3996,6 +3996,37 @@ class DBManager:
             logger.error(f"获取商品信息失败: {e}")
             return None
 
+    def get_latest_item(self, cookie_id: str) -> Optional[Dict]:
+        """获取指定账号的最新商品信息
+
+        Args:
+            cookie_id: Cookie ID
+
+        Returns:
+            Dict: 最新商品信息，如果不存在返回None
+        """
+        try:
+            with self.lock:
+                cursor = self.conn.cursor()
+                cursor.execute('''
+                SELECT * FROM item_info
+                WHERE cookie_id = ?
+                ORDER BY updated_at DESC
+                LIMIT 1
+                ''', (cookie_id,))
+
+                row = cursor.fetchone()
+                if row:
+                    columns = [description[0] for description in cursor.description]
+                    item_info = dict(zip(columns, row))
+                    logger.info(f"获取最新商品: {item_info.get('item_title', '未知')}")
+                    return item_info
+                return None
+
+        except Exception as e:
+            logger.error(f"获取最新商品失败: {e}")
+            return None
+
     def update_item_multi_spec_status(self, cookie_id: str, item_id: str, is_multi_spec: bool) -> bool:
         """更新商品的多规格状态"""
         try:
