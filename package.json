@@ -1,0 +1,10 @@
+{
+  "name": "xianyu-auto-reply",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "cd frontend && npm run dev",
+    "build": "cd frontend && npm run build",
+    "dev:all": "npm run dev & python3 Start.py"
+  }
+}
